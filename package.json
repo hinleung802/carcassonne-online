@@ -1,0 +1,13 @@
+{
+  "name": "carcassonne-online",
+  "version": "1.0.0",
+  "description": "Online multiplayer Carcassonne board game with modular expansion system (Base + The River) and AI opponents.",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

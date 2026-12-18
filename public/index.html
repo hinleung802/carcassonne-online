@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carcassonne Online — 卡卡頌線上版</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Landing / Entry Screen -->
+  <div id="screen-home" class="screen active">
+    <div class="parchment-card home-card">
+      <div class="crest-badge">⚜</div>
+      <h1 class="brand-title">CARCASSONNE</h1>
+      <p class="brand-subtitle">卡卡頌線上版 · 視訊語音桌遊大廳</p>
+
+      <div class="divider-ornament"><span>✦</span></div>
+
+      <div class="form-group">
+        <label for="input-name">你的領主稱號</label>
+        <input id="input-name" type="text" maxlength="18" placeholder="例如：亞瑟領主" autocomplete="off" />
+      </div>
+
+      <div class="home-actions">
+        <button id="btn-create-room" class="btn btn-primary btn-lg">建立新房間</button>
+      </div>
+
+      <div class="join-box">
+        <label for="input-room-code">或者輸入房號加入朋友戰局</label>
+        <div class="join-row">
+          <input id="input-room-code" type="text" maxlength="6" placeholder="4 位房號" autocomplete="off" />
+          <button id="btn-join-room" class="btn btn-secondary">加入房間</button>
+        </div>
+      </div>
+
+      <p id="home-error" class="error-banner hidden"></p>
+    </div>
+  </div>
+
+  <!-- Room Lobby Screen -->
+  <div id="screen-lobby" class="screen">
+    <div class="parchment-card lobby-card">
+      <div class="lobby-header">
+        <div>
+          <span class="kicker">戰局大廳</span>
+          <h2 class="lobby-title">房間代碼：<span id="lobby-room-code" class="room-code-pill">----</span></h2>
+        </div>
+        <div class="lobby-header-actions">
+          <button id="btn-lobby-cam" class="btn btn-outline btn-sm">📹 鏡頭</button>
+          <button id="btn-lobby-mic" class="btn btn-outline btn-sm">🎙️ 語音</button>
+          <button id="btn-copy-link" class="btn btn-secondary btn-sm">複製邀請連結</button>
+        </div>
+      </div>
+
+      <!-- Optional Lobby Video Strip -->
+      <div id="lobby-video-strip" class="video-strip lobby-video-strip hidden"></div>
+
+      <div class="lobby-grid">
+        <section class="lobby-section">
+          <div class="section-head">
+            <h3>參戰領主（<span id="lobby-player-count">0</span>/6）</h3>
+            <button id="btn-add-ai" class="btn btn-outline btn-sm">+ 加入 AI 對手</button>
+          </div>
+          <ul id="lobby-players" class="player-list"></ul>
+        </section>
+
+        <section class="lobby-section">
+          <div class="section-head">
+            <h3>擴充模組設定</h3>
+            <span class="hint-text">開局自由開關</span>
+          </div>
+          <div id="lobby-expansions" class="expansion-list"></div>
+        </section>
+      </div>
+
+      <div class="lobby-footer">
+        <p id="lobby-hint" class="lobby-hint">等待房主開始遊戲…</p>
+        <button id="btn-start-game" class="btn btn-primary btn-lg">開始卡卡頌戰局</button>
+      </div>
+      <p id="lobby-error" class="error-banner hidden"></p>
+    </div>
+  </div>
+
+  <!-- Active Game Screen -->
+  <div id="screen-game" class="screen game-layout">
+    <!-- Top Bar -->
+    <header class="game-topbar">
+      <div class="topbar-left">
+        <span class="topbar-brand">⚜ 卡卡頌</span>
+        <span class="topbar-pill">房號 <strong id="game-room-code">----</strong></span>
+        <span class="topbar-pill" id="game-tiles-pill">剩餘：<strong id="game-tiles-left">71</strong></span>
+        <span class="topbar-pill river-pill hidden" id="game-river-badge">🌊 河流</span>
+      </div>
+      <div class="topbar-center">
+        <div id="turn-banner" class="turn-banner">等待回合…</div>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-toggle-cam" class="btn btn-ghost btn-sm" title="開啟／關閉鏡頭">📹 鏡頭</button>
+        <button id="btn-toggle-mic" class="btn btn-ghost btn-sm" title="開啟／關閉語音">🎙️ 語音</button>
+        <button id="btn-copy-link-game" class="btn btn-ghost btn-sm" title="複製房間連結">邀請</button>
+        <button id="btn-sound" class="btn btn-ghost btn-sm" title="切換音效">🔊</button>
+        <button id="btn-help" class="btn btn-ghost btn-sm" title="計分規則">規則</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="game-body">
+      <!-- Interactive Board Viewport -->
+      <main class="board-viewport" id="board-viewport">
+        <div id="board-stage" class="board-stage"></div>
+
+        <!-- Floating Webcam & Voice Strip -->
+        <div id="game-video-strip" class="video-strip game-video-strip hidden"></div>
+
+        <!-- Floating Board Controls -->
+        <div class="board-controls">
+          <button id="btn-zoom-in" class="icon-btn" title="放大">＋</button>
+          <button id="btn-zoom-out" class="icon-btn" title="縮小">－</button>
+          <button id="btn-center" class="icon-btn" title="置中地圖">⌖</button>
+        </div>
+
+        <!-- Floating Action Bar (Tile Preview / Meeple Piece Selector / Abbot Recall) -->
+        <div id="action-dock" class="action-dock parchment-panel">
+          <div id="dock-tile-mode" class="dock-content">
+            <div class="dock-tile-preview" id="current-tile-preview"></div>
+            <div class="dock-info">
+              <div class="dock-title" id="dock-tile-label">你的板塊</div>
+              <div class="dock-sub">按 <kbd>R</kbd> 旋轉，點擊地圖發光格放置</div>
+              <button id="btn-rotate" class="btn btn-secondary btn-sm">↻ 旋轉 90°</button>
+            </div>
+          </div>
+
+          <div id="dock-meeple-mode" class="dock-content hidden">
+            <div class="dock-info">
+              <div class="dock-title">放置米寶（可選）</div>
+              <div id="piece-selector" class="piece-selector"></div>
+              <div class="dock-sub" id="dock-meeple-sub">點擊剛放板塊上嘅光點放置，或跳過</div>
+              <div class="dock-btn-row">
+                <button id="btn-recall-abbot" class="btn btn-secondary btn-sm hidden">⛪ 收回修道院長</button>
+                <button id="btn-skip-meeple" class="btn btn-primary btn-sm">跳過放置</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="dock-wait-mode" class="dock-content hidden">
+            <div class="dock-tile-preview" id="wait-tile-preview"></div>
+            <div class="dock-info">
+              <div class="dock-title" id="wait-player-label">等待對手行動…</div>
+              <div class="dock-sub">可拖曳或滾輪瀏覽地圖</div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Sidebar: Players, Log, Chat -->
+      <aside class="game-sidebar">
+        <div class="sidebar-section">
+          <h3 class="sidebar-heading">領主計分板</h3>
+          <div id="game-players" class="scoreboard"></div>
+        </div>
+
+        <div class="sidebar-section log-section">
+          <h3 class="sidebar-heading">戰局紀錄</h3>
+          <div id="game-log" class="game-log"></div>
+        </div>
+
+        <div class="sidebar-section chat-section">
+          <h3 class="sidebar-heading">聊天室</h3>
+          <div id="game-chat" class="chat-messages"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" type="text" maxlength="160" placeholder="同朋友傾計…" autocomplete="off" />
+            <button type="submit" class="btn btn-secondary btn-sm">傳送</button>
+          </form>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="modal-gameover" class="modal-backdrop hidden">
+    <div class="parchment-card modal-card">
+      <div class="crest-badge">👑</div>
+      <h2 class="modal-title">戰局結束 · 終局結算</h2>
+      <div id="gameover-rankings" class="rankings-table"></div>
+      <div class="modal-actions">
+        <button id="btn-close-gameover" class="btn btn-outline">檢視最終地圖</button>
+        <button id="btn-restart-lobby" class="btn btn-primary">返回大廳開新局</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Help Modal -->
+  <div id="modal-help" class="modal-backdrop hidden">
+    <div class="parchment-card modal-card">
+      <h2 class="modal-title">卡卡頌與擴充快速規則</h2>
+      <ul class="rules-list">
+        <li><strong>城堡 / 道路 / 修道院 / 農田</strong>：城堡完成每格 2 分（盾牌 +2）、道路每格 1 分、修道院 9 分、農田終局每供應 1 座完成城堡 3 分。</li>
+        <li><strong>河流擴充</strong>：由源頭開始接住河尾拼放，不可即時 U-turn。</li>
+        <li><strong>旅館與大教堂</strong>：每人 1 隻<strong>大米寶（1 當 2 計）</strong>；含旅館道路完成每格 <strong>2 分</strong>、含大教堂城堡完成每格 <strong>3 分</strong>，但<strong>終局未完成變 0 分</strong>！</li>
+        <li><strong>修道院長</strong>：每人 1 隻<strong>修道院長</strong>，可放於修道院或<strong>花園</strong>；若該回合唔放米寶，可<strong>主動收回</strong>並即時按周圍格數得分！</li>
+        <li><strong>視訊與語音</strong>：點擊頂部「📹 鏡頭」或「🎙️ 語音」即可同同房朋友即時開 Cam 語音對戰。</li>
+      </ul>
+      <div class="modal-actions">
+        <button id="btn-close-help" class="btn btn-primary">明白</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
